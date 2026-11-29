@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#4A2511" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ميمو" />
+  <title>ميمو — طلب وتوزيع تسالي اللب والحلويات والكاندي</title>
+
+  <!-- خط عربي واضح وسريع التحميل -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              white: '#FFFFFF',
+              soft: '#FFFDF8',
+              cream: '#FEF6E4',
+              gold: '#F59E0B',
+              goldLight: '#FBBF24',
+              goldPale: '#FEF3C7',
+              brown: '#4A2511',
+              brownMid: '#6B3618',
+              brownDark: '#2E1508',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* تحسينات مظهر الأرقام واللمس على الجوال */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    body {
+      background-color: #FFFFFF;
+      color: #2E1508;
+      -webkit-tap-highlight-color: rgba(245, 158, 11, 0.2);
+      overflow-x: hidden;
+    }
+    .modal-backdrop {
+      background-color: rgba(46, 21, 8, 0.62);
+      backdrop-filter: blur(2px);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-white text-brand-brownDark min-h-screen flex flex-col">
+
+  <!-- ==================== شريط التثبيت السريع (PWA) ==================== -->
+  <div id="pwa-bar" class="hidden bg-brand-goldPale border-b border-brand-gold/40 px-3.5 py-2.5">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-brand-brown text-brand-goldLight flex items-center justify-center font-black text-base shrink-0 shadow-xs">
+          م
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs sm:text-sm font-extrabold text-brand-brown truncate">
+            إضافة تطبيق «ميمو» للشاشة الرئيسية
+          </p>
+          <p id="pwa-hint-sub" class="text-[11px] text-brand-brownMid truncate">
+            وصول أسرع للطلب في أي وقت
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-pwa-install" type="button" onclick="handleInstallClick()"
+          class="bg-brand-brown hover:bg-brand-brownMid text-brand-goldLight text-xs font-extrabold px-3 py-2 rounded-xl transition cursor-pointer">
+          إضافة للشاشة الرئيسية
+        </button>
+        <button type="button" onclick="dismissPwaBar()" aria-label="إخفاء"
+          class="w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-brand-brown font-bold text-xs flex items-center justify-center border border-brand-gold/30 cursor-pointer">
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== الرأس العلوي ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b-2 border-brand-goldPale shadow-2xs">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-5 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- الهوية البصرية: الأبيض والأصفر والبني -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-brand-brown flex items-center justify-center shadow-xs border-2 border-brand-goldLight shrink-0">
+            <span class="text-2xl font-black text-brand-goldLight leading-none">م</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-black text-brand-brown leading-tight truncate">ميمو</h1>
+              <span class="bg-brand-goldPale text-brand-brown border border-brand-gold/40 text-[10px] sm:text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0">
+                توزيع مباشر
+              </span>
+            </div>
+            <!-- مؤشر حالة الجلب المباشر من CSV -->
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="status-dot" class="w-2 h-2 rounded-full bg-brand-gold shrink-0"></span>
+              <span id="status-text" class="text-[11px] sm:text-xs font-semibold text-brand-brownMid truncate">
+                جاري جلب الأصناف من الجدول...
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار التحكم السريعة -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-refresh-csv" type="button" onclick="fetchCatalogFromCsv(true)"
+            class="bg-brand-soft hover:bg-brand-goldPale text-brand-brown border border-brand-brown/20 font-extrabold text-xs px-2.5 sm:px-3 py-2.5 rounded-xl flex items-center gap-1 transition active:scale-95 cursor-pointer"
+            title="تحديث القائمة الآن">
+            <span id="refresh-icon">🔄</span>
+            <span class="hidden sm:inline">تحديث الآن</span>
+          </button>
+
+          <button type="button" onclick="openQrModal()"
+            class="bg-brand-goldLight hover:bg-brand-gold text-brand-brown font-black text-xs px-2.5 sm:px-3 py-2.5 rounded-xl shadow-2xs flex items-center gap-1 transition active:scale-95 cursor-pointer">
+            <span>QR</span>
+            <span>📲</span>
+          </button>
+
+          <button type="button" onclick="openPinModal()"
+            class="bg-brand-brown hover:bg-brand-brownMid text-white font-extrabold text-xs px-2.5 sm:px-3.5 py-2.5 rounded-xl shadow-2xs flex items-center gap-1 transition active:scale-95 cursor-pointer">
+            <span>الإدارة</span>
+            <span>⚙️</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- تبويبات الأقسام الثلاثة -->
+      <nav aria-label="أقسام المنتجات" class="mt-3 grid grid-cols-3 gap-2 bg-brand-soft p-1.5 rounded-2xl border border-brand-brown/15">
+        <button type="button" id="tab-lob" onclick="selectCategory('lob')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-black transition flex items-center justify-center gap-1.5 bg-brand-brown text-white shadow-xs cursor-pointer">
+          <span>تسالي اللب</span>
+          <span id="badge-lob" class="bg-brand-goldLight text-brand-brown text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button type="button" id="tab-sweets" onclick="selectCategory('sweets')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-brand-brown hover:bg-white cursor-pointer">
+          <span>حلويات</span>
+          <span id="badge-sweets" class="bg-brand-goldPale text-brand-brown text-[10px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button type="button" id="tab-candy" onclick="selectCategory('candy')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 text-brand-brown hover:bg-white cursor-pointer">
+          <span>كاندي</span>
+          <span id="badge-candy" class="bg-brand-goldPale text-brand-brown text-[10px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== المحتوى الرئيسي: قائمة الأصناف ==================== -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 sm:px-5 pt-4 pb-28">
+    <!-- تنبيه في حال استخدام نسخة احتياطية مؤقتة عند انقطاع الشبكة -->
+    <div id="fallback-banner" class="hidden mb-4 bg-brand-goldPale border border-brand-gold text-brand-brown rounded-2xl p-3 flex items-center justify-between gap-2 text-xs font-bold">
+      <span>تعذر الاتصال الفوري بالجدول؛ يتم عرض قائمة استرشادية مؤقتة لحين إعادة المحاولة.</span>
+      <button type="button" onclick="fetchCatalogFromCsv(true)"
+        class="bg-brand-brown text-brand-goldLight px-3 py-1.5 rounded-xl font-extrabold shrink-0 cursor-pointer">
+        إعادة المحاولة
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between mb-3">
+      <h2 id="current-category-title" class="text-base sm:text-lg font-black text-brand-brown">
+        تسالي اللب
+      </h2>
+      <button type="button" onclick="clearQuantities()" id="btn-clear-qty"
+        class="hidden text-xs font-extrabold text-brand-brownMid hover:text-brand-brown bg-brand-soft hover:bg-brand-goldPale border border-brand-brown/15 px-3 py-1.5 rounded-xl transition cursor-pointer">
+        تصفير الكميات
+      </button>
+    </div>
+
+    <!-- حاوية بطاقات المنتجات -->
+    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <!-- تُنشأ ديناميكياً عبر JavaScript -->
+    </div>
+  </main>
+
+  <!-- ==================== الشريط السفلي الثابت للإجمالي ومراجعة الطلب ==================== -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white border-t-2 border-brand-goldPale shadow-[0_-6px_24px_rgba(74,37,17,0.08)]">
+    <div class="max-w-3xl mx-auto px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs font-bold text-brand-brownMid">
+          إجمالي الكمية: <span id="footer-total-qty" class="font-black text-brand-brown">0</span> وحدة
+        </div>
+        <div class="text-lg sm:text-xl font-black text-brand-brown leading-tight">
+          <span id="footer-total-price">0</span>
+          <span class="text-xs font-extrabold text-brand-brownMid">ج.م</span>
+        </div>
+      </div>
+
+      <button id="btn-open-review" type="button" onclick="openReviewModal()" disabled
+        class="px-4 sm:px-6 py-3.5 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-2 transition bg-stone-200 text-stone-400 cursor-not-allowed">
+        <span>مراجعة الطلب</span>
+        <span>←</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== نافذة مراجعة الطلب وإرسال واتساب ==================== -->
+  <div id="modal-review" class="fixed inset-0 z-40 hidden modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border-t-4 sm:border-2 border-brand-gold flex flex-col overflow-hidden animate-fade-up">
+      <!-- رأس النافذة -->
+      <div class="bg-brand-brown text-white px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🧾</span>
+          <h3 class="text-base sm:text-lg font-black">مراجعة الطلب وتجهيز الفاتورة</h3>
+        </div>
+        <button type="button" onclick="closeReviewModal()" aria-label="إغلاق"
+          class="w-9 h-9 rounded-xl bg-brand-brownMid hover:bg-brand-brownDark text-white font-black text-sm flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- تفاصيل الطلب -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div id="review-items-list" class="space-y-2.5">
+          <!-- تُملأ تلقائياً -->
+        </div>
+
+        <!-- بيانات العميل الاختيارية -->
+        <div class="bg-brand-soft border border-brand-brown/15 rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs font-black text-brand-brown">بيانات العميل أو المحل (اختياري)</p>
+          <input type="text" id="customer-name" oninput="updateWhatsappPreview()"
+            placeholder="اسم العميل أو اسم المحل / السوبر ماركت"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brand-brown/20 text-xs sm:text-sm font-bold text-brand-brownDark focus:outline-none focus:border-brand-gold" />
+          <input type="text" id="customer-notes" oninput="updateWhatsappPreview()"
+            placeholder="العنوان أو ملاحظات التسليم"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brand-brown/20 text-xs sm:text-sm font-bold text-brand-brownDark focus:outline-none focus:border-brand-gold" />
+        </div>
+
+        <!-- الإجمالي الكلي -->
+        <div class="bg-brand-brown text-white rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-brand-goldPale font-bold">إجمالي الأصناف المختارة</div>
+            <div id="review-summary-counts" class="text-xs text-white/80 mt-0.5">0 صنف • 0 وحدة</div>
+          </div>
+          <div class="text-left">
+            <div class="text-[11px] text-brand-goldLight font-bold">الإجمالي النهائي</div>
+            <div class="text-xl sm:text-2xl font-black text-brand-goldLight">
+              <span id="review-grand-total">0</span> <span class="text-xs">ج.م</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- معاينة نص فاتورة واتساب -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-brand-brown">معاينة رسالة واتساب</span>
+            <button type="button" onclick="copyInvoiceText()"
+              class="text-xs font-extrabold text-brand-brown bg-brand-goldPale hover:bg-brand-goldLight px-3 py-1 rounded-lg transition cursor-pointer">
+              نسخ النص 📋
+            </button>
+          </div>
+          <pre id="whatsapp-preview-box"
+            class="bg-brand-soft border border-brand-brown/15 rounded-2xl p-3 text-xs font-sans whitespace-pre-wrap leading-relaxed text-brand-brownDark"></pre>
+        </div>
+      </div>
+
+      <!-- أزرار الإرسال -->
+      <div class="bg-white border-t border-brand-brown/15 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row gap-2 shrink-0">
+        <button type="button" onclick="closeReviewModal()"
+          class="sm:w-32 py-3 px-4 rounded-2xl bg-brand-soft hover:bg-brand-goldPale text-brand-brown font-extrabold text-xs sm:text-sm border border-brand-brown/20 transition cursor-pointer">
+          تعديل الكميات
+        </button>
+        <button type="button" onclick="sendOrderOnWhatsapp()"
+          class="flex-1 py-3.5 px-5 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-black text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer">
+          <span>إرسال الطلب عبر واتساب</span>
+          <span>💬</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== نافذة إدخال رقم PIN للإدارة ==================== -->
+  <div id="modal-pin" class="fixed inset-0 z-50 hidden modal-backdrop items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border-2 border-brand-gold text-center space-y-4 animate-fade-up">
+      <div class="w-12 h-12 rounded-2xl bg-brand-brown text-brand-goldLight flex items-center justify-center mx-auto text-xl font-black">
+        🔒
+      </div>
+      <div>
+        <h3 class="text-base font-black text-brand-brown">دخول لوحة الإدارة</h3>
+        <p class="text-xs text-brand-brownMid mt-0.5">أدخل رمز PIN للدخول (الافتراضي: 1234)</p>
+      </div>
+
+      <input type="password" id="pin-login-input" inputmode="numeric" maxlength="12" placeholder="••••"
+        onkeydown="if (event.key === 'Enter') verifyPinLogin()"
+        class="w-full text-center text-2xl tracking-[0.45em] font-black py-2.5 px-3 rounded-2xl bg-brand-soft border-2 border-brand-brown/20 text-brand-brownDark focus:outline-none focus:border-brand-gold" />
+
+      <p id="pin-login-error" class="hidden text-xs font-extrabold text-red-600">
+        رمز PIN غير صحيح، حاول مرة أخرى.
+      </p>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closePinModal()"
+          class="flex-1 py-2.5 rounded-xl bg-brand-soft hover:bg-stone-200 text-brand-brown font-bold text-xs cursor-pointer">
+          إلغاء
+        </button>
+        <button type="button" onclick="verifyPinLogin()"
+          class="flex-1 py-2.5 rounded-xl bg-brand-brown hover:bg-brand-brownMid text-brand-goldLight font-black text-xs cursor-pointer">
+          دخول
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== لوحة الإدارة (إعدادات + تغيير كلمة المرور + مصدر البيانات) ==================== -->
+  <div id="modal-admin" class="fixed inset-0 z-50 hidden modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border-t-4 sm:border-2 border-brand-gold flex flex-col overflow-hidden animate-fade-up">
+      <!-- رأس لوحة الإدارة -->
+      <div class="bg-brand-brown text-white px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⚙️</span>
+          <h3 class="text-base sm:text-lg font-black">لوحة إدارة «ميمو»</h3>
+        </div>
+        <button type="button" onclick="closeAdminModal()" aria-label="إغلاق"
+          class="w-9 h-9 rounded-xl bg-brand-brownMid hover:bg-brand-brownDark text-white font-black text-sm flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- تبويبات لوحة الإدارة -->
+      <div class="px-4 pt-3 pb-2 bg-brand-soft border-b border-brand-brown/15 shrink-0">
+        <div class="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-2xl border border-brand-brown/15 text-xs">
+          <button type="button" id="adm-tab-security" onclick="switchAdminSection('security')"
+            class="py-2 px-2 rounded-xl font-black bg-brand-brown text-white transition cursor-pointer">
+            تغيير كلمة المرور 🔐
+          </button>
+          <button type="button" id="adm-tab-whatsapp" onclick="switchAdminSection('whatsapp')"
+            class="py-2 px-2 rounded-xl font-extrabold text-brand-brown hover:bg-brand-soft transition cursor-pointer">
+            رقم الواتساب 💬
+          </button>
+          <button type="button" id="adm-tab-source" onclick="switchAdminSection('source')"
+            class="py-2 px-2 rounded-xl font-extrabold text-brand-brown hover:bg-brand-soft transition cursor-pointer">
+            ربط الجدول ☁️
+          </button>
+        </div>
+      </div>
+
+      <!-- محتوى لوحة الإدارة -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+
+        <!-- القسم 1: تغيير كلمة المرور / رمز PIN -->
+        <section id="adm-sec-security" class="space-y-4">
+          <div class="bg-brand-soft border border-brand-brown/20 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-black text-brand-brown">تغيير كلمة المرور (رمز PIN)</h4>
+              <span class="text-[11px] font-extrabold bg-brand-goldPale text-brand-brown px-2.5 py-0.5 rounded-full">
+                الافتراضي: 1234
+              </span>
+            </div>
+
+            <p class="text-xs text-brand-brownMid leading-relaxed">
+              يبدأ التطبيق بكلمة المرور الافتراضية <strong>1234</strong>، ويمكن لصاحب التطبيق تعيين كلمة مرور خاصة به لحماية لوحة الإدارة على هذا المتصفح.
+            </p>
+
+            <div>
+              <label for="pwd-current" class="block text-xs font-extrabold text-brand-brown mb-1">
+                كلمة المرور الحالية
+              </label>
+              <input type="password" id="pwd-current" inputmode="numeric" maxlength="12"
+                placeholder="أدخل 
